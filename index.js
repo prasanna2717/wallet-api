@@ -2,13 +2,32 @@
 require("dotenv").config()
 const express = require("express")
 const { gethealth } = require("./src/controllers/healthController")
+const errorHandler = require("./src/middlewares/errorHandler");
 
 const app = express()
+const logger = require("./src/middlewares/logger");
+
+app.use(logger);
+app.use(express.json())
 app.use("/api/health",gethealth)
 const PORT = process.env.PORT || 5000
 app.get("/",(req,res)=>{
     res.send("Wallet Api is Running")
 });
+app.post("/api/test",(req,res)=>{
+    console.log(req.body)
+    res.json({"received":req.body})
+})
+app.get("/api/error-test",(req,res,next)=>{
+    const err = new Error("Something broke!");
+  err.statusCode = 400;
+  next(err);
+})
+
+app.use((req,res)=>{
+    res.status(404).json({message:`Route ${req.originalUrl} not found`})
+})
+app.use(errorHandler);
 app.listen(PORT,()=>{
     console.log(`server started on port ${PORT}`)
 })
