@@ -6,6 +6,7 @@ const errorHandler = require("./src/middlewares/errorHandler");
 
 const app = express()
 const logger = require("./src/middlewares/logger");
+const connectDB = require("./src/config/db");
 
 app.use(logger);
 app.use(express.json())
@@ -28,6 +29,13 @@ app.use((req,res)=>{
     res.status(404).json({message:`Route ${req.originalUrl} not found`})
 })
 app.use(errorHandler);
-app.listen(PORT,()=>{
-    console.log(`server started on port ${PORT}`)
-})
+connectDB()
+    .then(()=>{
+
+        app.listen(PORT,()=>{
+            console.log(`server started on port ${PORT}`)
+        })
+    })
+    
+//prasannakumarr022002_db_user
+//Ls9P8ZlID3YkJDCU
