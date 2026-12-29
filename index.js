@@ -15,6 +15,7 @@ app.use(express.json())
 app.use("/api/health",gethealth)
 app.use("/api/auth", authRoutes);
 app.use("/api/wallet", walletRoutes);
+app.use("/api/admin", require("./src/routes/adminRoutes"));
 const PORT = process.env.PORT || 5000
 app.get("/",(req,res)=>{
     res.send("Wallet Api is Running")
