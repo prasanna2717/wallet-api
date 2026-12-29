@@ -4,6 +4,7 @@ const express = require("express")
 const { gethealth } = require("./src/controllers/healthController")
 const errorHandler = require("./src/middlewares/errorHandler");
 const authRoutes = require("./src/routes/authRoutes");
+const walletRoutes = require("./src/routes/walletRoutes");
 
 const app = express()
 const logger = require("./src/middlewares/logger");
@@ -13,6 +14,7 @@ app.use(logger);
 app.use(express.json())
 app.use("/api/health",gethealth)
 app.use("/api/auth", authRoutes);
+app.use("/api/wallet", walletRoutes);
 const PORT = process.env.PORT || 5000
 app.get("/",(req,res)=>{
     res.send("Wallet Api is Running")
