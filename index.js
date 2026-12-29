@@ -9,11 +9,21 @@ const walletRoutes = require("./src/routes/walletRoutes");
 const app = express()
 const logger = require("./src/middlewares/logger");
 const connectDB = require("./src/config/db");
+const helmet = require("helmet");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:3000" }));
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: { message: "Too many attempts, try again after 15 minutes" }
+});
 app.use(logger);
 app.use(express.json())
 app.use("/api/health",gethealth)
-app.use("/api/auth", authRoutes);
+app.use("/api/auth",authLimiter, authRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/admin", require("./src/routes/adminRoutes"));
 const PORT = process.env.PORT || 5000
