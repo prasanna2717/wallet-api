@@ -1,4 +1,5 @@
 const Wallet = require("../models/Wallet");
+const Transaction = require("../models/Transaction");
 
 const getWallet = async (req, res) => {
   const wallet = await Wallet.findOne({ user: req.user.id });
@@ -8,4 +9,34 @@ const getWallet = async (req, res) => {
   res.status(200).json({ balance: wallet.balance, currency: wallet.currency });
 };
 
-module.exports = { getWallet };
+const deposit = async (req, res) => {
+  const amount = Number(req.body.amount);
+
+  if (!amount || amount <= 0) {
+    return res.status(400).json({ message: "Amount must be greater than 0" });
+  }
+  if (amount > 100000) {
+    return res.status(400).json({ message: "Max deposit is 100000 per transaction" });
+  }
+
+  const wallet = await Wallet.findOneAndUpdate(
+    { user: req.user.id },
+    { $inc: { balance: amount } },
+    { new: true }
+  );
+
+  if (!wallet) {
+    return res.status(404).json({ message: "Wallet not found" });
+  }
+
+  await Transaction.create({
+    user: req.user.id,
+    type: "deposit",
+    amount,
+    balanceAfter: wallet.balance
+  });
+
+  res.status(201).json({ message: "Deposit successful", balance: wallet.balance });
+};
+
+module.exports = { getWallet, deposit };
