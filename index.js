@@ -3,6 +3,7 @@ require("dotenv").config()
 const express = require("express")
 const { gethealth } = require("./src/controllers/healthController")
 const errorHandler = require("./src/middlewares/errorHandler");
+const authRoutes = require("./src/routes/authRoutes");
 
 const app = express()
 const logger = require("./src/middlewares/logger");
@@ -11,6 +12,7 @@ const connectDB = require("./src/config/db");
 app.use(logger);
 app.use(express.json())
 app.use("/api/health",gethealth)
+app.use("/api/auth", authRoutes);
 const PORT = process.env.PORT || 5000
 app.get("/",(req,res)=>{
     res.send("Wallet Api is Running")
