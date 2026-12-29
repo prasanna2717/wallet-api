@@ -4,7 +4,7 @@ const connectDB = async()=>{
         await mongoose.connect(process.env.MONGO_URI);
         console.log("  Mongodb connected")
     } catch (error) {
-         console.error("MongoDB connection failed:", err.message);
+         console.error("MongoDB connection failed:", error.message);
     process.exit(1);   // DB illaama server odakoodaathu, so stop
     }
 }
