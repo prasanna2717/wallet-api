@@ -38,5 +38,31 @@ const deposit = async (req, res) => {
 
   res.status(201).json({ message: "Deposit successful", balance: wallet.balance });
 };
+const withdraw = async (req, res) => {
+  const amount = Number(req.body.amount);
 
-module.exports = { getWallet, deposit };
+  if (!amount || amount <= 0) {
+    return res.status(400).json({ message: "Amount must be greater than 0" });
+  }
+
+  const wallet = await Wallet.findOneAndUpdate(
+    { user: req.user.id, balance: { $gte: amount } },
+    { $inc: { balance: -amount } },
+    { new: true }
+  );
+
+  if (!wallet) {
+    return res.status(400).json({ message: "Insufficient balance" });
+  }
+
+  await Transaction.create({
+    user: req.user.id,
+    type: "withdraw",
+    amount,
+    balanceAfter: wallet.balance
+  });
+
+  res.status(200).json({ message: "Withdraw successful", balance: wallet.balance });
+};
+
+module.exports = { getWallet, deposit, withdraw };
