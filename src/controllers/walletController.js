@@ -1,6 +1,6 @@
 const Wallet = require("../models/Wallet");
 const Transaction = require("../models/Transaction");
-
+const User = require("../models/User")
 const getWallet = async (req, res) => {
   const wallet = await Wallet.findOne({ user: req.user.id });
   if (!wallet) {
@@ -64,5 +64,51 @@ const withdraw = async (req, res) => {
 
   res.status(200).json({ message: "Withdraw successful", balance: wallet.balance });
 };
+const transfer = async (req, res) => {
+  const amount = Number(req.body.amount);
+  const { toEmail } = req.body;
 
-module.exports = { getWallet, deposit, withdraw };
+  if (!toEmail || !amount || amount <= 0) {
+    return res.status(400).json({ message: "toEmail and a valid amount are required" });
+  }
+
+  const receiver = await User.findOne({ email: toEmail.toLowerCase() });
+  if (!receiver) {
+    return res.status(404).json({ message: "Receiver not found" });
+  }
+  if (receiver._id.toString() === req.user.id) {
+    return res.status(400).json({ message: "Cannot transfer to yourself" });
+  }
+
+  // 1. Sender minus (withdraw maari)
+  const senderWallet = await Wallet.findOneAndUpdate(
+    { user: req.user.id, balance: { $gte: amount } },
+    { $inc: { balance: -amount } },
+    { new: true }
+  );
+  if (!senderWallet) {
+    return res.status(400).json({ message: "Insufficient balance" });
+  }
+
+  // 2. Receiver plus (deposit maari)
+  const receiverWallet = await Wallet.findOneAndUpdate(
+    { user: receiver._id },
+    { $inc: { balance: amount } },
+    { new: true }
+  );
+  if (!receiverWallet) {
+    // refund sender
+    await Wallet.updateOne({ user: req.user.id }, { $inc: { balance: amount } });
+    return res.status(500).json({ message: "Transfer failed, amount refunded" });
+  }
+
+  // 3. Two transaction records
+  await Transaction.create([
+    { user: req.user.id, type: "transfer_out", amount, balanceAfter: senderWallet.balance, note: `To ${receiver.email}` },
+    { user: receiver._id, type: "transfer_in", amount, balanceAfter: receiverWallet.balance, note: `From sender ${req.user.id}` }
+  ]);
+
+  res.status(200).json({ message: "Transfer successful", balance: senderWallet.balance });
+};
+
+module.exports = { getWallet, deposit, withdraw, transfer };
