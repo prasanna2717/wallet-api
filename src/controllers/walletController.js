@@ -110,5 +110,28 @@ const transfer = async (req, res) => {
 
   res.status(200).json({ message: "Transfer successful", balance: senderWallet.balance });
 };
+const getTransactions = async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
+  const skip = (page - 1) * limit;
 
-module.exports = { getWallet, deposit, withdraw, transfer };
+  const filter = { user: req.user.id };
+  if (req.query.type) {
+    filter.type = req.query.type;
+  }
+
+  const [transactions, total] = await Promise.all([
+    Transaction.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Transaction.countDocuments(filter)
+  ]);
+
+  res.status(200).json({
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+    transactions
+  });
+};
+
+module.exports = { getWallet, deposit, withdraw, transfer, getTransactions };
